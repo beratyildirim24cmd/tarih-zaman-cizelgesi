@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tarih Zaman Çizelgesi</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", system-ui, sans-serif; }
+  body { background: linear-gradient(-45deg, #654ea3, #eaafc8, #8b5cf6, #d946ef); background-size: 400% 400%; animation: gradientBG 15s ease infinite; min-height: 100vh; padding: 24px; }
+  @keyframes gradientBG { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+  .kap { max-width: 760px; margin: 0 auto; }
+  h1 { color: #fff; text-align: center; text-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+  p.alt { color: #f3e9ff; text-align: center; margin-bottom: 14px; line-height: 1.5; }
+  .sekme { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 16px; }
+  .sekme button { padding: 9px 16px; border: 1px solid rgba(255,255,255,0.4); border-radius: 20px; background: rgba(255,255,255,.6); color: #5a3c8c; font-weight: 700; cursor: pointer; font-size: 13px; }
+  .sekme button.aktif { background: #4a2c7c; color: #fff; }
+  .araclar { display: flex; flex-direction: column; gap: 10px; align-items: center; margin-bottom: 20px; }
+  input#ara { padding: 10px 16px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.4); width: 300px; max-width: 90%; background: rgba(255,255,255,0.7); outline: none; }
+  .filtre { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .filtre button { padding: 7px 14px; border-radius: 20px; background: rgba(255,255,255,.6); color: #5a3c8c; font-weight: 700; cursor: pointer; font-size: 12px; border: none; }
+  .filtre button.aktif { background: #4a2c7c; color: #fff; }
+  .sayac { color: #fff; text-align: center; font-size: 13px; margin-bottom: 12px; }
+  .cizelge { position: relative; padding-left: 40px; }
+  .cizelge::before { content: ""; position: absolute; left: 14px; top: 0; bottom: 0; width: 4px; background: #fff; border-radius: 2px; }
+  .olay { position: relative; margin-bottom: 20px; background: rgba(255,255,255,0.85); border-radius: 14px; padding: 16px 18px; box-shadow: 0 6px 20px rgba(0,0,0,.1); cursor: pointer; }
+  .olay::before { content: ""; position: absolute; left: -33px; top: 20px; width: 18px; height: 18px; border-radius: 50%; background: #4a2c7c; border: 4px solid #fff; }
+  .yil { font-weight: 800; color: #4a2c7c; font-size: 18px; }
+  .baslik { font-weight: 700; margin: 4px 0; color: #2b2b2b; }
+  .detay-wrap { max-height: 0; overflow: hidden; transition: max-height .35s; }
+  .detay-ic { padding-top: 10px; color: #555; line-height: 1.65; font-size: 14px; }
+  .hafiza { background: #fff8e1; border-left: 4px solid #f9a825; border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-size: 13px; color: #6b5200; line-height: 1.55; }
+  .etiket { display: inline-block; font-size: 11px; padding: 2px 10px; border-radius: 12px; color: #fff; font-weight: 700; margin-top: 6px; }
+  .panel { background: rgba(255,255,255,0.9); border-radius: 20px; padding: 24px; box-shadow: 0 14px 40px rgba(0,0,0,.15); }
+  .panel h2 { color: #4a2c7c; margin-bottom: 12px; font-size: 20px; }
+  .panel h3 { color: #5a3c8c; margin: 18px 0 8px; font-size: 16px; border-bottom: 2px solid #e8dff5; padding-bottom: 6px; }
+  .panel p, .panel li { color: #444; line-height: 1.7; font-size: 14px; margin-bottom: 6px; }
+  .panel ul { padding-left: 20px; margin-bottom: 12px; }
+  .donem-kart { background: #f3e9ff; border-radius: 12px; padding: 14px; margin-bottom: 10px; border-left: 4px solid #4a2c7c; }
+  .donem-kart .donem-ad { font-weight: 800; color: #4a2c7c; font-size: 15px; }
+  .donem-kart .donem-yil { font-size: 13px; color: #666; margin-bottom: 6px; }
+  .sayi-sira { font-size: 22px; font-weight: 800; color: #4a2c7c; letter-spacing: 4px; text-align: center; margin: 16px 0; padding: 14px; background: #f3e9ff; border-radius: 12px; }
+  .bayram-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin: 14px 0; }
+  .bayram-kart { background: #f3e9ff; border-radius: 12px; padding: 12px; text-align: center; }
+  .bayram-kart .tarih { font-size: 26px; font-weight: 800; color: #4a2c7c; }
+  .bayram-kart .ad { font-size: 11px; color: #555; margin-top: 4px; line-height: 1.4; }
+  .tablo { width: 100%; border-collapse: collapse; font-size: 13px; margin: 10px 0; }
+  .tablo th, .tablo td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+  .tablo th { background: #f3e9ff; color: #4a2c7c; }
+  .gizli { display: none; }
+  .bos { color: #fff; text-align: center; padding: 20px; }
+  .ust { display: flex; justify-content: space-between; font-weight: 700; color: #4a2c7c; margin-bottom: 16px; }
+  .soru { font-size: 19px; font-weight: 700; color: #2b2b2b; margin-bottom: 18px; line-height: 1.4; }
+  .secenekler { display: flex; flex-direction: column; gap: 10px; }
+  .secenekler button { padding: 14px; border: 2px solid #e8dff5; background: #f3e9ff; color: #2b2b2b; border-radius: 12px; font-size: 16px; text-align: left; cursor: pointer; }
+  .secenekler button:hover { border-color: #4a2c7c; }
+  .secenekler button.dogru { background: #16a34a; color: #fff; border-color: #16a34a; }
+  .secenekler button.yanlis { background: #dc2626; color: #fff; border-color: #dc2626; }
+  .acikla { margin-top: 12px; background: #f0fdf4; border-radius: 10px; padding: 10px 12px; font-size: 14px; color: #166534; line-height: 1.5; }
+  .btn { margin-top: 16px; width: 100%; background: #4a2c7c; color: #fff; border: none; padding: 14px; border-radius: 12px; font-size: 17px; font-weight: 700; cursor: pointer; }
+  .bitis { text-align: center; } .bitis .skor { font-size: 50px; font-weight: 800; color: #4a2c7c; }
+  .padisah-satir { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-bottom: 1px solid #e8dff5; }
+  .padisah-satir:nth-child(even) { background: #faf8ff; }
+  .padisah-satir .ad { font-weight: 700; color: #2b2b2b; font-size: 14px; }
+  .padisah-satir .yil { color: #4a2c7c; font-weight: 600; font-size: 13px; }
+  .padisah-satir .donem { font-size: 11px; color: #888; }
+</style>
+</head>
+<body>
+  <div class="kap">
+    <h1>📜 Tarih Zaman Çizelgesi</h1>
+    <p class="alt">45+ olay, dönem özeti, padişahlar, Anadolu medeniyetleri, inkılaplar, Atatürk ilkeleri ve 20 soruluk quiz!</p>
+    <div class="sekme">
+      <button id="sekCizelge" class="aktif">📅 Zaman Çizelgesi</button>
+      <button id="sekDonemler">📖 Dönemler</button>
+      <button id="sekPadisahlar">👑 Padişahlar</button>
+      <button id="sekHafiza">🧠 Tarih Hafıza</button>
+      <button id="sekQuiz">🎯 Quiz</button>
+    </div>
+    <div id="cizelgeAlani">
+      <div class="araclar">
+        <input id="ara" placeholder="🔍 Olay ara (ör: fetih, cumhuriyet, 1453)">
+        <div class="filtre" id="filtre">
+          <button data-k="hepsi" class="aktif">Hepsi</button>
+          <button data-k="oncesi">Anadolu Med.</button>
+          <button data-k="kurulus">Kuruluş</button>
+          <button data-k="osmanli">Osmanlı</button>
+          <button data-k="kurtulus">Kurtuluş Savaşı</button>
+          <button data-k="cumhuriyet">Cumhuriyet</button>
+        </div>
+      </div>
+      <div class="sayac" id="sayac"></div>
+      <div class="cizelge" id="cizelge"></div>
+    </div>
+    <div class="panel gizli" id="donemlerAlani"></div>
+    <div class="panel gizli" id="padisahlarAlani"></div>
+    <div class="panel gizli" id="hafizaAlani"></div>
+    <div class="panel gizli" id="quizAlani"></div>
+  </div>
+<script>
+const renkler = { oncesi: "#795548", kurulus: "#00838f", osmanli: "#8e44ad", kurtulus: "#c0392b", cumhuriyet: "#27ae60" };
+const etiketAd = { oncesi: "Anadolu Medeniyetleri", kurulus: "Kuruluş Dönemi", osmanli: "Osmanlı Dönemi", kurtulus: "Kurtuluş Savaşı", cumhuriyet: "Cumhuriyet Dönemi" };
+
+const olaylar = [
+  { yil: -2000, baslik: "Hititler — Anadolu'da İlk Büyük İmparatorluk", kat: "oncesi",
+    detay: "Hititler, Anadolu'nun ortasında (Boğazköy/Hattuşaş) güçlü bir devlet kurdular. Demir işleme teknolojisinde öncüydüler.",
+    onem: "Anadolu tarihinin en eski büyük medeniyetlerinden biri. Kadeş Antlaşması (MÖ 1280) dünyanın ilk yazılı barış antlaşmasıdır.",
+    hafiza: "Hitit = Hattuşaş = Demir ustası!" },
+  { yil: -1200, baslik: "Frigler — Midas ve Gordion", kat: "oncesi",
+    detay: "Frigler İç Anadolu'da (Polatlı-Gordion) yaşadı. Kral Midas efsanesi buradan gelir. Tarım ve hayvancılıkla uğraştılar.",
+    onem: "Gordion'daki tumulus (tümülüs) mezarları ve halı dokumacılığı ile tanınır. Ankara çevresinde yaşadılar.",
+    hafiza: "Frig = Midas = Altın dokunan kral!" },
+  { yil: -700, baslik: "Lidyalılar — Paranın İcadı", kat: "oncesi",
+    detay: "Lidyalılar batı Anadolu'da (Sard/Sart) yaşadı. Kral Kroisos döneminde altın ve gümüş sikke basıldı — parayı icat ettiler.",
+    onem: "Ticaret ve zenginlikleriyle ünlü. Sard kentinde Artemis Tapınağı vardı. Efes de Lidya topraklarındaydı.",
+    hafiza: "Lidya = Kroisos = Para icat edildi!" },
+  { yil: -334, baslik: "İskender'in Anadolu Seferi", kat: "oncesi",
+    detay: "Büyük İskender, Pers İmparatorluğu'nu yenerek Anadolu'yu fethetti. Granikos ve Issus savaşları yapıldı.",
+    onem: "Anadolu Helenistik döneme girdi. İzmir, Bergama gibi kentler gelişti.",
+    hafiza: "İskender = Anadolu Helenistik!" },
+  { yil: 1071, baslik: "Malazgirt Savaşı", kat: "kurulus",
+    detay: "Sultan Alparslan, Bizans İmparatoru Romen Diyogenes'i Malazgirt'te (Muş-Ahlat yakınları) yendi.",
+    onem: "Anadolu'nun kapıları Türklere açıldı. Anadolu'nun vatan olmaya başladığı tarih kabul edilir.",
+    hafiza: "1071 = On yedi bir → Alparslan, Anadolu, Açılış!" },
+  { yil: 1243, baslik: "Kösedağ Savaşı", kat: "kurulus",
+    detay: "Moğollar (İlhanlılar) Selçuklu Devleti'ni yendi. Anadolu'da Moğol baskısı arttı.",
+    onem: "Anadolu Selçuklu zayıfladı, beylikler dönemi başladı. Osmanlı'nın yükselişine zemin hazırlandı.",
+    hafiza: "Kösedağ = Selçuklu zayıfladı, beylikler doğdu!" },
+  { yil: 1299, baslik: "Osmanlı Devleti'nin Kuruluşu", kat: "osmanli",
+    detay: "Osman Bey, Söğüt ve Domaniç çevresinde bağımsızlığını ilan ederek Osmanlı Beyliği'ni kurdu.",
+    onem: "600 yılı aşkın sürecek büyük bir imparatorluğun temeli atıldı.",
+    hafiza: "1299 = On üçüncü yüzyıl sonu, Osmanlı başladı!" },
+  { yil: 1326, baslik: "Bursa'nın Fethi", kat: "osmanli",
+    detay: "Orhan Bey döneminde Bursa fethedildi. Kent Osmanlı'nın ilk başkenti oldu.",
+    onem: "Osmanlı'nın ilk büyük fethi. Bursa ipek ticaretiyle zenginleşti.",
+    hafiza: "Bursa = Birinci Başkent!" },
+  { yil: 1362, baslik: "Edirne'nin Fethi ve Başkent Olması", kat: "osmanli",
+    detay: "Murat I (Hüdavendigar) döneminde Edirne fethedildi ve Osmanlı'nın ikinci başkenti oldu.",
+    onem: "Avrupa'ya açılan kapı. Balkanlara ilerleme başladı.",
+    hafiza: "Edirne = İkinci başkent!" },
+  { yil: 1389, baslik: "I. Kosova Savaşı", kat: "osmanli",
+    detay: "Sultan I. Murad, Sırp kralı Lazar ile Kosova'da savaştı. Osmanlı kazandı ama Murad şehit oldu.",
+    onem: "Balkanlar'da Osmanlı egemenliği pekişti. Sırbistan Osmanlı yönetimine girdi.",
+    hafiza: "1389 Kosova = Balkanlar bizde!" },
+  { yil: 1453, baslik: "İstanbul'un Fethi", kat: "osmanli",
+    detay: "Fatih Sultan Mehmet 53 gün süren kuşatmanın ardından İstanbul'u fethetti. Bizans sona erdi.",
+    onem: "Orta Çağ kapandı, Yeni Çağ başladı. Osmanlı cihan devleti olma yoluna girdi.",
+    hafiza: "1453 = Fatih 21 yaşında, Orta Çağ bitti!" },
+  { yil: 1514, baslik: "Çaldıran Savaşı", kat: "osmanli",
+    detay: "Yavuz Sultan Selim, Safevi hükümdarı Şah İsmail'i yendi.",
+    onem: "Doğu sınırı güvence altına alındı. Mısır seferine zemin hazırlandı.",
+    hafiza: "Çaldıran = Doğu sınırı güvende!" },
+  { yil: 1517, baslik: "Mısır Seferi ve Halifeliğin Alınması", kat: "osmanli",
+    detay: "Yavuz Sultan Selim Memlük Devleti'ni yıkarak Mısır'ı fethetti. Halifelik unvanını aldı.",
+    onem: "Osmanlı padişahları halife unvanını aldı. İslam dünyasının liderliği Osmanlı'ya geçti.",
+    hafiza: "1517 = Yavuz, Halifelik!" },
+  { yil: 1520, baslik: "Kanuni Dönemi Başlıyor", kat: "osmanli",
+    detay: "Kanuni Sultan Süleyman tahta çıktı. 46 yıl saltanat sürdü. Avrupa'da Muhteşem Süleyman olarak anıldı.",
+    onem: "Osmanlı'nın altın çağı başladı. Belgrad, Rodos, Bağdat fethedildi.",
+    hafiza: "1520 Kanuni = Altın çağ!" },
+  { yil: 1571, baslik: "İnebahtı Deniz Savaşı", kat: "osmanli",
+    detay: "Osmanlı donanması İspanya-Venedik ittifakına karşı büyük yenilgi aldı.",
+    onem: "Akdeniz'deki deniz üstünlüğü zayıfladı. Duraklama döneminin işaretlerinden biri.",
+    hafiza: "1571 İnebahtı = Deniz bahtı döndü!" },
+  { yil: 1683, baslik: "II. Viyana Kuşatması", kat: "osmanli",
+    detay: "Kara Mustafa Paşa Viyana'yı kuşattı ancak Leh-Avusturya-Venedik ittifakına yenildi.",
+    onem: "Avrupa'daki ilerleyiş durdu. Gerileme döneminin başlangıcı sayılır.",
+    hafiza: "1683 Viyana = Gerileme başladı!" },
+  { yil: 1774, baslik: "Küçük Kaynarca Antlaşması", kat: "osmanli",
+    detay: "Osmanlı-Rus savaşı sonunda imzalandı. Kırım bağımsız oldu, Ruslar Boğazlardan geçme hakkı aldı.",
+    onem: "Toprak kayıpları hızlandı. Gerileme döneminde önemli bir antlaşma.",
+    hafiza: "1774 = Kaynarca'da kaybettik!" },
+  { yil: 1839, baslik: "Tanzimat Fermanı", kat: "osmanli",
+    detay: "Abdülmecit döneminde ilan edildi. Can, mal ve namus güvenliği güvence altına alındı.",
+    onem: "Modernleşme hareketlerinin başlangıcı. Dağılma döneminde reform çabaları.",
+    hafiza: "1839 Tanzimat = Yeni düzen!" },
+  { yil: 1876, baslik: "I. Meşrutiyet'in İlanı", kat: "osmanli",
+    detay: "II. Abdülhamit döneminde anayasa ilan edildi. Meclis-i Mebusan açıldı.",
+    onem: "Osmanlı'da anayasal döneme geçiş denemesi. Kısa sürede askıya alındı.",
+    hafiza: "1876 = Meşrutiyet = Meclis açıldı!" },
+  { yil: 1908, baslik: "II. Meşrutiyet'in İlanı", kat: "osmanli",
+    detay: "Jön Türkler hareketiyle II. Meşrutiyet ilan edildi. Meclis yeniden açıldı.",
+    onem: "Osmanlı'da siyasi özgürlükler arttı. Dağılma süreci hızlandı.",
+    hafiza: "1908 = İkinci Meşrutiyet!" },
+  { yil: 1914, baslik: "I. Dünya Savaşı Başladı", kat: "kurtulus",
+      detay: "Osmanlı Devleti İttifak Devletleri (Almanya) yanında savaşa girdi. Cepheler açıldı.",
+    onem: "Osmanlı savaş sonunda yenildi. Mondros Ateşkes Antlaşması imzalandı.",
+    hafiza: "1914 = Savaş başladı, sonu Mondros!" },
+  { yil: 1915, baslik: "Çanakkale Zaferi", kat: "kurtulus",
+    detay: "İtilaf Devletleri Çanakkale Boğazı'nı geçmeye çalıştı. Türk ordusu 9 ay direndi.",
+    onem: "Düşman İstanbul'a ulaşamadı. Mustafa Kemal'in yeteneği tanındı.",
+    hafiza: "1915 Çanakkale = Geçilmez!" },
+  { yil: 1918, baslik: "Mondros Ateşkes Antlaşması", kat: "kurtulus",
+    detay: "Osmanlı I. Dünya Savaşı'ndan yenik çıktı. Mondros imzalandı, Anadolu işgallere açıldı.",
+    onem: "Kurtuluş Savaşı'nın zeminini hazırladı. Yurdun parçalanması başladı.",
+    hafiza: "1918 Mondros = İşgal başladı!" },
+  { yil: 1919, baslik: "Atatürk'ün Samsun'a Çıkışı", kat: "kurtulus",
+    detay: "19 Mayıs 1919'da Mustafa Kemal Bandırma Vapuru ile Samsun'a çıktı.",
+    onem: "Kurtuluş Savaşı'nın fiilen başlangıcı. Gençlik ve Spor Bayramı.",
+    hafiza: "1919 = 19 Mayıs Samsun!" },
+  { yil: 1919, baslik: "Amasya Genelgesi", kat: "kurtulus",
+    detay: "22 Haziran 1919'da yayımlandı. 'Vatanın bütünlüğü, milletin bağımsızlığı tehlikededir' denildi.",
+    onem: "Kurtuluş Savaşı'nın gerekçesi resmen ilan edildi. İlk siyasi bildiri.",
+    hafiza: "Amasya = Vatan tehlikede!" },
+  { yil: 1919, baslik: "Erzurum Kongresi", kat: "kurtulus",
+    detay: "23 Temmuz–7 Ağustos 1919. Doğu illeri temsilcileri toplandı. Milli sınırlar belirlendi.",
+    onem: "Kurtuluş Savaşı'nın yol haritası çizildi. Sivas Kongresi'ne zemin hazırlandı.",
+    hafiza: "Erzurum = Doğu'dan başladı!" },
+  { yil: 1919, baslik: "Sivas Kongresi", kat: "kurtulus",
+    detay: "4–11 Eylül 1919. Tüm cemiyetler 'Anadolu ve Rumeli Müdafaa-i Hukuk' altında birleştirildi.",
+    onem: "Ulusal direniş örgütlendi. Temsil Heyeti kuruldu.",
+    hafiza: "Sivas = Birleş, diren!" },
+  { yil: 1920, baslik: "TBMM'nin Açılışı", kat: "kurtulus",
+    detay: "23 Nisan 1920'de Ankara'da Türkiye Büyük Millet Meclisi açıldı.",
+    onem: "Ulusal egemenlik hayata geçti. Ulusal Egemenlik ve Çocuk Bayramı.",
+    hafiza: "1920 = 23 Nisan Meclis!" },
+  { yil: 1920, baslik: "Sevr Antlaşması", kat: "kurtulus",
+    detay: "10 Ağustos 1920'de İtilaf Devletleri ile imzalandı. Türkiye parçalanacaktı.",
+    onem: "TBMM antlaşmayı tanımadı. Kurtuluş Savaşı resmen devam etti.",
+    hafiza: "Sevr = Parçalanma planı, reddedildi!" },
+  { yil: 1921, baslik: "Sakarya Meydan Muharebesi", kat: "kurtulus",
+    detay: "22 gün 22 gece sürdü. Mustafa Kemal 'Hattı müdafaa yoktur, sathı müdafaa vardır' dedi.",
+    onem: "Yunan ordusu durduruldu. Mustafa Kemal'e Gazi unvanı verildi.",
+    hafiza: "1921 Sakarya = 22 gün 22 gece!" },
+  { yil: 1922, baslik: "Büyük Taarruz ve Zafer", kat: "kurtulus",
+    detay: "30 Ağustos 1922'de taarruz başladı. 9 Eylül'de İzmir kurtarıldı.",
+    onem: "Kurtuluş Savaşı zaferle bitti. Zafer Bayramı (30 Ağustos).",
+    hafiza: "1922 = 30 Ağustos Zafer!" },
+  { yil: 1923, baslik: "Lozan Barış Antlaşması", kat: "cumhuriyet",
+    detay: "24 Temmuz 1923'te imzalandı. Türkiye'nin bağımsızlığı uluslararası alanda tanındı.",
+    onem: "Sevr'in yerine geçti. Yeni Türk devletinin sınırları belirlendi.",
+    hafiza: "1923 Lozan = Bağımsızlık tanındı!" },
+  { yil: 1922, baslik: "Saltanatın Kaldırılması", kat: "cumhuriyet",
+    detay: "1 Kasım 1922'de TBMM saltanatı kaldırdı. Son padişah Vahdettin yurtdışına çıktı.",
+    onem: "Monarşi sona erdi. Cumhuriyet'e giden yol açıldı.",
+    hafiza: "1922 = Saltanat gitti!" },
+  { yil: 1923, baslik: "Tevhid-i Tedrisat Kanunu", kat: "cumhuriyet",
+    detay: "3 Mart 1923'te eğitim birleştirildi. Tüm okullar Milli Eğitim Bakanlığı'na bağlandı.",
+    onem: "Laik eğitime geçiş. Eğitimde birlik sağlandı.",
+    hafiza: "1923 = Eğitim birleşti!" },
+  { yil: 1923, baslik: "Cumhuriyet'in İlanı", kat: "cumhuriyet",
+    detay: "29 Ekim 1923'te TBMM Türkiye Cumhuriyeti'ni ilan etti. Mustafa Kemal cumhurbaşkanı seçildi.",
+    onem: "Monarşi yerine cumhuriyet getirildi. Cumhuriyet Bayramı.",
+    hafiza: "1923 = 29 Ekim Cumhuriyet!" },
+  { yil: 1924, baslik: "Halifeliğin Kaldırılması", kat: "cumhuriyet",
+    detay: "3 Mart 1924'te halifelik kaldırıldı, tekke-zaviyeler kapatıldı, medrese eğitimi sona erdirildi.",
+    onem: "Laik devlete geçişin önemli adımı. Eğitim tek elden yönetildi.",
+    hafiza: "1924 = Halifelik gitti!" },
+  { yil: 1925, baslik: "Tekke-Zaviye Kapatılması ve Kıyafet Kanunu", kat: "cumhuriyet",
+    detay: "Tekke ve zaviyeler kapatıldı. Şapka Kanunu kabul edildi.",
+    onem: "Laikleşme hızlandı. Modern giyim zorunlu hale getirildi.",
+    hafiza: "1925 = Tekke kapandı, şapka geldi!" },
+  { yil: 1928, baslik: "Harf Devrimi", kat: "cumhuriyet",
+    detay: "1 Kasım 1928'de Arap alfabesi yerine Latin alfabesi kabul edildi.",
+    onem: "Okuma-yazma oranı arttı. Batı ile iletişim kolaylaştı.",
+    hafiza: "1928 = Latin harfler!" },
+  { yil: 1926, baslik: "Medeni Kanun'un Kabulü", kat: "cumhuriyet",
+    detay: "İsviçre Medeni Kanunu model alınarak Türk Medeni Kanunu kabul edildi.",
+    onem: "Kadın-erkek eşitliği, tek eşlilik, resmi nikah zorunluluğu getirildi.",
+    hafiza: "1926 = Medeni Kanun = İsviçre modeli!" },
+  { yil: 1930, baslik: "Kadınlara Belediye Seçme Hakkı", kat: "cumhuriyet",
+    detay: "Kadınlara belediye seçimlerinde seçme ve seçilme hakkı verildi.",
+    onem: "Türk kadını siyasete katılmaya başladı.",
+    hafiza: "1930 = Belediye hakkı!" },
+  { yil: 1934, baslik: "Soyadı Kanunu ve Kadınlara Seçme Hakkı", kat: "cumhuriyet",
+    detay: "Her vatandaş soyadı aldı. Mustafa Kemal'e Atatürk soyadı verildi. Kadınlara genel seçim hakkı tanındı.",
+    onem: "Modern vatandaşlık kimliği oluştu. Kadınlar milletvekili seçebildi.",
+    hafiza: "1934 = Atatürk soyadı + Kadın hakkı!" },
+  { yil: 1935, baslik: "Hafta Tatili Pazar'a Alındı", kat: "cumhuriyet",
+    detay: "Cuma günü tatil yerine Pazar günü hafta tatili olarak belirlendi.",
+    onem: "Batı ile uyum. Çalışma hayatında düzenleme.",
+    hafiza: "1935 = Pazar tatil!" },
+  { yil: 1931, baslik: "Türk Tarih Kurumu (TTK) Kuruldu", kat: "cumhuriyet",
+    detay: "Türk tarihini bilimsel yöntemlerle araştırmak için TTK kuruldu.",
+    onem: "Tarih bilincinin güçlendirilmesi. Atatürk'ün öncülüğünde.",
+    hafiza: "1931 = TTK = Tarih kurumu!" },
+  { yil: 1932, baslik: "Türk Dil Kurumu (TDK) Kuruldu", kat: "cumhuriyet",
+    detay: "Türk dilini araştırmak, geliştirmek ve yabancı kelimeleri temizlemek için TDK kuruldu.",
+    onem: "Dil devriminin kurumsal temeli. Türkçenin zenginleştirilmesi.",
+    hafiza: "1932 = TDK = Dil kurumu!" },
+  { yil: 1938, baslik: "Atatürk'ün Vefatı", kat: "cumhuriyet",
+    detay: "10 Kasım 1938'de Dolmabahçe Sarayı'nda Mustafa Kemal Atatürk hayatını kaybetti.",
+    onem: "Cumhuriyet'in kurucusu ebediyete intikal etti. Her yıl 10 Kasım'da anılır.",
+    hafiza: "10 Kasım = Atatürk'ü an!" }
+];
+
+document.getElementById("donemlerAlani").innerHTML = `
+  <h2>📖 Tarih Dönemleri</h2>
+  <h3>🏰 Osmanlı Devleti Dönemleri</h3>
+  <div class="donem-kart"><div class="donem-ad">1. Kuruluş Dönemi</div><div class="donem-yil">1299 – 1453</div><p>Osman Bey'den Fatih'e kadar. Söğüt'ten Bursa'ya, Bursa'dan Edirne'ye, Edirne'den İstanbul'a. Küçük beylikten güçlü devlete dönüşüm.</p></div>
+  <div class="donem-kart"><div class="donem-ad">2. Yükselme Dönemi</div><div class="donem-yil">1453 – 1579</div><p>Fatih, Yavuz, Kanuni dönemleri. İstanbul'un fethi, halifelik, en geniş sınırlar. Altın çağ.</p></div>
+  <div class="donem-kart"><div class="donem-ad">3. Duraklama Dönemi</div><div class="donem-yil">1579 – 1699</div><p>İnebahtı yenilgisi, iç isyanlar, ekonomik sorunlar. Genişleme durdu ama devlet ayakta kaldı.</p></div>
+  <div class="donem-kart"><div class="donem-ad">4. Gerileme Dönemi</div><div class="donem-yil">1699 – 1792</div><p>Viyana yenilgisi (1683), Karlovice ve Küçük Kaynarca antlaşmaları. Toprak kayıpları başladı.</p></div>
+  <div class="donem-kart"><div class="donem-ad">5. Dağılma Dönemi</div><div class="donem-yil">1792 – 1922</div><p>Tanzimat, I. ve II. Meşrutiyet, I. Dünya Savaşı, Mondros. Osmanlı sona erdi.</p></div>
+  <div class="hafiza">🧠 <strong>K-Y-D-G-Da:</strong> Kuruluş-Yükselme-Duraklama-Gerileme-Dağılma = 5 dönem!</div>
+
+  <h3>⚔️ Kurtuluş Savaşı Sırası (Detaylı)</h3>
+  <table class="tablo">
+    <tr><th>Sıra</th><th>Tarih</th><th>Olay</th><th>Önem</th></tr>
+    <tr><td>1</td><td>19 Mayıs 1919</td><td>Samsun'a çıkış</td><td>Savaşın başlangıcı</td></tr>
+    <tr><td>2</td><td>22 Haziran 1919</td><td>Amasya Genelgesi</td><td>Vatan tehlikede ilanı</td></tr>
+    <tr><td>3</td><td>Temmuz-Ağustos 1919</td><td>Erzurum Kongresi</td><td>Milli sınırlar</td></tr>
+    <tr><td>4</td><td>Eylül 1919</td><td>Sivas Kongresi</td><td>Cemiyetler birleşti</td></tr>
+    <tr><td>5</td><td>23 Nisan 1920</td><td>TBMM açıldı</td><td>Ulusal egemenlik</td></tr>
+    <tr><td>6</td><td>10 Ağustos 1920</td><td>Sevr Antlaşması</td><td>Reddedildi</td></tr>
+    <tr><td>7</td><td>Ağustos-Eylül 1921</td><td>Sakarya Savaşı</td><td>Gazi unvanı</td></tr>
+    <tr><td>8</td><td>30 Ağustos 1922</td><td>Büyük Taarruz</td><td>Zafer</td></tr>
+    <tr><td>9</td><td>9 Eylül 1922</td><td>İzmir'in kurtuluşu</td><td>Düşman atıldı</td></tr>
+    <tr><td>10</td><td>24 Temmuz 1923</td><td>Lozan Antlaşması</td><td>Bağımsızlık tanındı</td></tr>
+    <tr><td>11</td><td>29 Ekim 1923</td><td>Cumhuriyet ilan edildi</td><td>Yeni devlet</td></tr>
+  </table>
+  <div class="hafiza">🧠 <strong>1919-1920-1921-1922-1923:</strong> Samsun → Meclis → Sakarya → Zafer → Cumhuriyet!</div>
+
+  <h3>📜 Cumhuriyet İnkılapları</h3>
+  <ul>
+    <li><strong>1922</strong> — Saltanatın kaldırılması (1 Kasım)</li>
+    <li><strong>1923</strong> — Cumhuriyet'in ilanı (29 Ekim), Tevhid-i Tedrisat (eğitim birleştirildi)</li>
+    <li><strong>1924</strong> — Halifeliğin kaldırılması, Anayasa</li>
+    <li><strong>1925</strong> — Tekke-zaviye kapatıldı, Şapka Kanunu, Takvim-Saat-Sayı değişikliği</li>
+    <li><strong>1926</strong> — Medeni Kanun (Swiss modeli)</li>
+    <li><strong>1928</strong> — Harf Devrimi (Latin alfabesi)</li>
+    <li><strong>1930</strong> — Kadınlara belediye seçme hakkı</li>
+    <li><strong>1934</strong> — Soyadı Kanunu, kadınlara genel seçme hakkı</li>
+    <li><strong>1935</strong> — Hafta tatili Pazar'a alındı</li>
+  </ul>
+  <div class="hafiza">🧠 <strong>24-25-28-34:</strong> Halifelik gitti, tekke kapandı, harf değişti, soyadı geldi!</div>
+
+  <h3>🏛️ Anadolu Medeniyetleri (Türk Tarihi Öncesi)</h3>
+  <table class="tablo">
+    <tr><th>Medeniyet</th><th>Dönem</th><th>Özellik</th><th>Önemli Yer</th></tr>
+    <tr><td><strong>Hititler</strong></td><td>MÖ 2000–1200</td><td>Demir işleme, yazılı antlaşma (Kadeş)</td><td>Hattuşaş (Boğazköy)</td></tr>
+    <tr><td><strong>Frigler</strong></td><td>MÖ 1200–700</td><td>Halı, tarım, Kral Midas efsanesi</td><td>Gordion (Polatlı)</td></tr>
+    <tr><td><strong>Lidyalılar</strong></td><td>MÖ 700–546</td><td>Paranın icadı, zengin ticaret</td><td>Sard (Sart), Efes</td></tr>
+    <tr><td><strong>İyonlar</strong></td><td>MÖ 1000–500</td><td>Felsefe, bilim, Efes Artemis Tapınağı</td><td>Efes, Milet, Priene</td></tr>
+    <tr><td><strong>Urartular</strong></td><td>MÖ 900–600</td><td>Doğu Anadolu'da kale şehirler</td><td>Van, Tuşpa</td></tr>
+  </table>
+  <div class="hafiza">🧠 <strong>H-F-L:</strong> Hitit=Demir, Frig=Midas, Lidya=Para!</div>
+
+  <h3>⭐ Atatürk İlkeleri (Altı Ok)</h3>
+  <table class="tablo">
+    <tr><th>İlke</th><th>Anlam</th><th>Örnek Uygulama</th></tr>
+    <tr><td><strong>Cumhuriyetçilik</strong></td><td>Egemenliğin millete ait olması</td><td>29 Ekim 1923 Cumhuriyet ilanı, seçimler</td></tr>
+    <tr><td><strong>Milliyetçilik</strong></td><td>Türk milletine bağlılık, vatan sevgisi</td><td>Milli Mücadele, Türk dilinin korunması</td></tr>
+    <tr><td><strong>Halkçılık</strong></td><td>Milletin refahı, sınıf ayrımı yok</td><td>Toprak reformu, eğitimde fırsat eşitliği</td></tr>
+    <tr><td><strong>Laiklik</strong></td><td>Din ve devlet işlerinin ayrılması</td><td>Halifeliğin kaldırılması, eğitimde birlik</td></tr>
+    <tr><td><strong>Devletçilik</strong></td><td>Ekonomide devletin yönlendirici rolü</td><td>Demiryolları, sanayi yatırımları, bankalar</td></tr>
+    <tr><td><strong>İnkılapçılık</strong></td><td>Çağdaş medeniyet seviyesine ulaşma</td><td>Harf devrimi, kıyafet reformu, kadın hakları</td></tr>
+  </table>
+  <div class="hafiza">🧠 <strong>C-M-H-L-D-İ:</strong> Cumhuriyet-Milliyet-Halk-Laiklik-Devletçilik-İnkılap = Altı Ok!</div>
+
+  <h3>📋 İnkılap Detayları</h3>
+  <ul>
+    <li><strong>Saltanatın kaldırılması (1922):</strong> Monarşi sona erdi, son padişah Vahdettin yurtdışına çıktı</li>
+    <li><strong>Halifeliğin kaldırılması (1924):</strong> Din işleri Diyanet İşleri Başkanlığı'na devredildi</li>
+    <li><strong>Tekke-zaviye (1925):</strong> Tarikat merkezleri kapatıldı, Şapka Kanunu kabul edildi</li>
+    <li><strong>Takvim değişikliği (1925):</strong> Miladi takvim, 24 saatlik saat sistemi, uluslararası rakamlar</li>
+    <li><strong>Medeni Kanun (1926):</strong> Kadın-erkek eşitliği, boşanma hakkı, miras eşitliği</li>
+    <li><strong>Harf Devrimi (1928):</strong> Arap → Latin alfabesi, okuma-yazma seferberliği</li>
+    <li><strong>Kadın hakları (1930, 1934):</strong> Önce belediye, sonra genel seçimlerde seçme-seçilme</li>
+  </ul>`;
+
+document.getElementById("hafizaAlani").innerHTML = `
+  <h2>🧠 Tarih Hafıza Tüyoları</h2>
+  <h3>🔢 Altın Tarih Zinciri</h3>
+  <div class="sayi-sira">1071 — 1299 — 1453 — 1919 — 1920 — 1922 — 1923</div>
+  <div class="hafiza">🧠 <strong>1071</strong> Malazgirt (Anadolu açıldı) → <strong>1299</strong> Osmanlı kuruldu → <strong>1453</strong> İstanbul fethedildi → <strong>1919</strong> Samsun (Kurtuluş) → <strong>1920</strong> TBMM → <strong>1922</strong> Zafer → <strong>1923</strong> Cumhuriyet + Lozan</div>
+
+  <h3>📅 Bayram Tarihleri: 23 — 19 — 30 — 29 — 10</h3>
+  <div class="bayram-grid">
+    <div class="bayram-kart"><div class="tarih">23</div><div class="ad">Nisan<br>Ulusal Egemenlik<br>ve Çocuk Bayramı</div></div>
+    <div class="bayram-kart"><div class="tarih">19</div><div class="ad">Mayıs<br>Gençlik ve<br>Spor Bayramı</div></div>
+    <div class="bayram-kart"><div class="tarih">30</div><div class="ad">Ağustos<br>Zafer Bayramı</div></div>
+    <div class="bayram-kart"><div class="tarih">29</div><div class="ad">Ekim<br>Cumhuriyet Bayramı</div></div>
+    <div class="bayram-kart"><div class="tarih">10</div><div class="ad">Kasım<br>Atatürk'ü<br>Anma Günü</div></div>
+  </div>
+  <div class="hafiza">🧠 "Çocuk <strong>23</strong>'te meclise gitti, genç <strong>19</strong>'da Samsun'a koştu, zafer <strong>30</strong>'da geldi, cumhuriyet <strong>29</strong>'da doğdu, Atatürk <strong>10</strong>'da aramızdan ayrıldı."</div>
+
+  <h3>⚔️ Kurtuluş Savaşı Yılları</h3>
+  <p><strong>1919</strong> Samsun → <strong>1920</strong> TBMM → <strong>1921</strong> Sakarya → <strong>1922</strong> Büyük Taarruz → <strong>1923</strong> Lozan + Cumhuriyet</p>
+  <div class="hafiza">🧠 <strong>19-20-21-22-23</strong> = Ardışık yıllar, kolay ezber!</div>
+
+  <h3>🏰 Osmanlı Önemli Yıllar</h3>
+  <p><strong>1299</strong> Kuruluş → <strong>1453</strong> İstanbul → <strong>1517</strong> Halifelik → <strong>1683</strong> Viyana (gerileme) → <strong>1922</strong> Saltanat kalktı</p>
+  <div class="hafiza">🧠 1453 = Orta Çağ biter, Yeni Çağ başlar!</div>
+
+  <h3>🏛️ Anadolu Medeniyetleri</h3>
+  <p><strong>Hitit</strong> (demir) → <strong>Frig</strong> (Midas) → <strong>Lidya</strong> (para) = H-F-L ezber!</p>
+  <div class="hafiza">🧠 <strong>H-F-L:</strong> Hitit=Demir, Frig=Midas, Lidya=Para!</div>`;
+
+const padisahlar = [
+  { ad: "Osman Bey", yil: "1299–1326", donem: "Kuruluş" },
+  { ad: "Orhan Bey", yil: "1326–1362", donem: "Kuruluş" },
+  { ad: "I. Murad (Hüdavendigar)", yil: "1362–1389", donem: "Kuruluş" },
+  { ad: "Yıldırım Bayezid", yil: "1389–1402", donem: "Kuruluş" },
+  { ad: "I. Mehmed (Çelebi)", yil: "1413–1421", donem: "Kuruluş" },
+  { ad: "II. Murad", yil: "1421–1451", donem: "Kuruluş" },
+  { ad: "Fatih Sultan Mehmet", yil: "1451–1481", donem: "Yükselme" },
+  { ad: "II. Bayezid", yil: "1481–1512", donem: "Yükselme" },
+  { ad: "Yavuz Sultan Selim", yil: "1512–1520", donem: "Yükselme" },
+  { ad: "Kanuni Sultan Süleyman", yil: "1520–1566", donem: "Yükselme" },
+  { ad: "II. Selim", yil: "1566–1574", donem: "Yükselme" },
+  { ad: "III. Murad", yil: "1574–1595", donem: "Duraklama" },
+  { ad: "I. Ahmed", yil: "1603–1617", donem: "Duraklama" },
+  { ad: "IV. Murad", yil: "1623–1640", donem: "Duraklama" },
+  { ad: "IV. Mehmed", yil: "1648–1687", donem: "Gerileme" },
+  { ad: "II. Mustafa", yil: "1695–1703", donem: "Gerileme" },
+  { ad: "III. Ahmed", yil: "1703–1730", donem: "Gerileme" },
+  { ad: "I. Mahmud", yil: "1730–1754", donem: "Gerileme" },
+  { ad: "III. Selim", yil: "1789–1807", donem: "Dağılma" },
+  { ad: "II. Mahmud", yil: "1808–1839", donem: "Dağılma" },
+  { ad: "Abdülmecit", yil: "1839–1861", donem: "Dağılma" },
+  { ad: "Abdülaziz", yil: "1861–1876", donem: "Dağılma" },
+  { ad: "II. Abdülhamit", yil: "1876–1909", donem: "Dağılma" },
+  { ad: "V. Mehmed (Reşad)", yil: "1909–1918", donem: "Dağılma" },
+  { ad: "VI. Mehmed (Vahdettin)", yil: "1918–1922", donem: "Dağılma" }
+];
+
+document.getElementById("padisahlarAlani").innerHTML = `
+  <h2>👑 Osmanlı Padişahları</h2>
+  <p style="margin-bottom:14px;color:#555">36 padişah, 623 yıl saltanat. Önemli olanları ezberle!</p>
+  <div style="border:1px solid #e8dff5;border-radius:12px;overflow:hidden">
+    ${padisahlar.map((p, i) => `<div class="padisah-satir"><span class="ad">${i + 1}. ${p.ad}</span><span><span class="yil">${p.yil}</span> <span class="donem">(${p.donem})</span></span></div>`).join("")}
+  </div>
+  <div class="hafiza" style="margin-top:14px">🧠 <strong>Osman-Orhan-Murad-Bayezid</strong> = İlk 4. <strong>Fatih-Yavuz-Kanuni</strong> = Altın üçlü!</div>`;
+
+const quizSorular = [
+  { s: "Malazgirt Savaşı hangi yılda yapılmıştır?", c: ["1071", "1299", "1453", "1923"], d: 0, a: "1071'de Sultan Alparslan Bizans'ı yendi. Anadolu'nun kapıları Türklere açıldı.", h: "1071 = Alparslan = Anadolu!" },
+  { s: "Osmanlı Devleti hangi yılda kurulmuştur?", c: ["1071", "1299", "1453", "1517"], d: 1, a: "1299'da Osman Bey Söğüt'te bağımsızlığını ilan etti.", h: "1299 = Osmanlı başladı!" },
+  { s: "İstanbul'u fetheden padişah kimdir?", c: ["Yavuz Selim", "Fatih Sultan Mehmet", "Kanuni", "Osman Bey"], d: 1, a: "Fatih Sultan Mehmet 1453'te 21 yaşındayken İstanbul'u fethetti.", h: "1453 Fatih = 21 yaşında!" },
+  { s: "Halifeliği alan padişah hangisidir?", c: ["Fatih", "Yavuz Sultan Selim", "Kanuni", "II. Murad"], d: 1, a: "1517'de Yavuz Sultan Selim Mısır seferi sonrası halifelik unvanını aldı.", h: "1517 = Yavuz = Halifelik!" },
+  { s: "Atatürk hangi şehre çıkarak Kurtuluş Savaşı'nı başlattı?", c: ["İzmir", "Samsun", "Ankara", "Erzurum"], d: 1, a: "19 Mayıs 1919'da Mustafa Kemal Samsun'a çıktı.", h: "19 Mayıs Samsun!" },
+  { s: "TBMM hangi tarihte açıldı?", c: ["19 Mayıs 1919", "23 Nisan 1920", "30 Ağustos 1922", "29 Ekim 1923"], d: 1, a: "23 Nisan 1920'de Ankara'da TBMM açıldı. Ulusal Egemenlik ve Çocuk Bayramı.", h: "23 Nisan = Meclis!" },
+  { s: "Sakarya Savaşı hangi yılda yapılmıştır?", c: ["1919", "1920", "1921", "1922"], d: 2, a: "1921'de 22 gün 22 gece süren Sakarya Savaşı kazanıldı.", h: "1921 Sakarya = 22 gün 22 gece!" },
+  { s: "Cumhuriyet hangi tarihte ilan edildi?", c: ["23 Nisan 1920", "30 Ağustos 1922", "29 Ekim 1923", "10 Kasım 1938"], d: 2, a: "29 Ekim 1923'te Türkiye Cumhuriyeti ilan edildi.", h: "29 Ekim = Cumhuriyet!" },
+  { s: "Harf Devrimi hangi yılda yapıldı?", c: ["1924", "1925", "1928", "1934"], d: 2, a: "1928'de Arap alfabesi yerine Latin alfabesi kabul edildi.", h: "1928 = Latin harfler!" },
+  { s: "Halifelik hangi yılda kaldırıldı?", c: ["1922", "1923", "1924", "1925"], d: 2, a: "3 Mart 1924'te halifelik kaldırıldı.", h: "1924 = Halifelik gitti!" },
+  { s: "Lozan Antlaşması hangi yılda imzalandı?", c: ["1920", "1922", "1923", "1924"], d: 2, a: "24 Temmuz 1923'te Lozan'da imzalandı. Bağımsızlık tanındı.", h: "1923 Lozan!" },
+  { s: "Parayı icat eden Anadolu medeniyeti hangisidir?", c: ["Hitit", "Frig", "Lidya", "Urartu"], d: 2, a: "Lidyalılar altın ve gümüş sikke basarak parayı icat ettiler.", h: "Lidya = Kroisos = Para!" },
+  { s: "Hititler hangi teknolojide öncüydü?", c: ["Cam", "Demir", "Kağıt", "Barut"], d: 1, a: "Hititler demir işleme teknolojisinde öncü medeniyetti.", h: "Hitit = Demir ustası!" },
+  { s: "Atatürk ilkelerinden 'din ve devlet işlerinin ayrılması' hangisidir?", c: ["Cumhuriyetçilik", "Laiklik", "Halkçılık", "Devletçilik"], d: 1, a: "Laiklik ilkesi din ve devlet işlerinin ayrılmasını ifade eder.", h: "Laiklik = Din-devlet ayrı!" },
+  { s: "Altı Ok'tan 'egemenliğin millete ait olması' hangi ilkeyi ifade eder?", c: ["Milliyetçilik", "Cumhuriyetçilik", "Halkçılık", "İnkılapçılık"], d: 1, a: "Cumhuriyetçilik egemenliğin millete ait olduğunu savunur.", h: "Cumhuriyetçilik = Millet egemen!" },
+  { s: "Çanakkale Savaşı hangi yılda yapıldı?", c: ["1914", "1915", "1918", "1919"], d: 1, a: "1915'te İtilaf Devletleri Çanakkale Boğazı'nı geçemedi.", h: "1915 Çanakkale = Geçilmez!" },
+  { s: "Sevr Antlaşması hangi yılda imzalandı?", c: ["1918", "1920", "1922", "1923"], d: 1, a: "10 Ağustos 1920'de imzalandı ama TBMM tanımadı.", h: "Sevr = Reddedildi!" },
+  { s: "Osmanlı'nın ilk başkenti hangisidir?", c: ["Edirne", "Bursa", "İstanbul", "Söğüt"], d: 1, a: "1326'da fethedilen Bursa Osmanlı'nın ilk başkenti oldu.", h: "Bursa = Birinci başkent!" },
+  { s: "Kanuni Sultan Süleyman hangi dönemde hüküm sürmüştür?", c: ["Kuruluş", "Yükselme", "Duraklama", "Gerileme"], d: 1, a: "Kanuni 1520–1566 arası saltanat sürdü. Yükselme döneminin zirvesi.", h: "Kanuni = Yükselme = Altın çağ!" },
+  { s: "Atatürk hangi tarihte vefat etmiştir?", c: ["29 Ekim 1923", "10 Kasım 1938", "23 Nisan 1920", "30 Ağustos 1922"], d: 1, a: "10 Kasım 1938'de Dolmabahçe Sarayı'nda vefat etti.", h: "10 Kasım = Atatürk'ü an!" }
+];
+
+let qi = 0, qskor = 0;
+const qa = document.getElementById("quizAlani");
+
+function quizGoster() {
+  if (qi >= quizSorular.length) { quizBitir(); return; }
+  const q = quizSorular[qi];
+  qa.innerHTML = `<div class="ust"><span>Soru ${qi + 1}/${quizSorular.length}</span><span>⭐ ${qskor} puan</span></div>
+    <div class="soru">${q.s}</div>
+    <div class="secenekler">${q.c.map((c, idx) => `<button data-i="${idx}">${c}</button>`).join("")}</div>`;
+  qa.querySelectorAll(".secenekler button").forEach(b => b.addEventListener("click", () => quizCevapla(+b.dataset.i, q)));
+}
+
+function quizCevapla(secilen, q) {
+  const btns = qa.querySelectorAll(".secenekler button");
+  btns.forEach(b => b.disabled = true);
+  if (secilen === q.d) { qskor += 10; btns[secilen].classList.add("dogru"); }
+  else { btns[secilen].classList.add("yanlis"); btns[q.d].classList.add("dogru"); }
+  const ac = document.createElement("div"); ac.className = "acikla"; ac.innerHTML = "💡 " + q.a; qa.appendChild(ac);
+  const hf = document.createElement("div"); hf.className = "hafiza"; hf.innerHTML = "🧠 <strong>Hafıza Tüyosu:</strong> " + q.h; qa.appendChild(hf);
+  const btn = document.createElement("button"); btn.className = "btn";
+  btn.textContent = qi < quizSorular.length - 1 ? "Sonraki ➡️" : "Sonuçları Gör 🏁";
+  btn.onclick = () => { qi++; quizGoster(); }; qa.appendChild(btn);
+}
+
+function quizBitir() {
+  const yuzde = qskor / (quizSorular.length * 10) * 100;
+  const mesaj = yuzde === 100 ? "Mükemmel! 🏆" : yuzde >= 70 ? "Harikasın! 👏" : yuzde >= 40 ? "Fena değil, biraz daha çalış! 💪" : "Tekrar denemelisin! 📚";
+  qa.innerHTML = `<div class="bitis"><h2 style="color:#4a2c7c">Quiz Bitti!</h2>
+    <div class="skor">${qskor} / ${quizSorular.length * 10}</div>
+    <p style="margin:10px 0;font-size:20px;font-weight:700">${mesaj}</p>
+    <button class="btn" onclick="quizBastan()">🔄 Tekrar Oyna</button></div>`;
+}
+
+function quizBastan() { qi = 0; qskor = 0; quizGoster(); }
+
+let aktifKat = "hepsi", arama = "";
+const cizelge = document.getElementById("cizelge"), sayacEl = document.getElementById("sayac");
+
+function ciz() {
+  cizelge.innerHTML = "";
+  const liste = olaylar.filter(o => {
+    const katUyar = aktifKat === "hepsi" || o.kat === aktifKat;
+    const metin = (o.baslik + o.detay + o.onem + o.hafiza).toLowerCase();
+    const aramaUyar = !arama || metin.includes(arama) || ("" + o.yil).includes(arama);
+    return katUyar && aramaUyar;
+  });
+  sayacEl.textContent = `${liste.length} olay gösteriliyor`;
+  if (liste.length === 0) { cizelge.innerHTML = '<div class="bos">😕 Aramanıza uygun olay bulunamadı.</div>'; return; }
+  liste.forEach(o => {
+    const d = document.createElement("div");
+    d.className = "olay";
+    d.innerHTML = `<div class="yil">${o.yil}</div><div class="baslik">${o.baslik}</div>
+      <div class="detay-wrap"><div class="detay-ic">
+        <div><strong>📖 Detay:</strong> ${o.detay}</div>
+        <div style="margin-top:8px"><strong>⭐ Önem:</strong> ${o.onem}</div>
+        <div class="hafiza">🧠 <strong>Hafıza Tüyosu:</strong> ${o.hafiza}</div>
+      </div></div>
+      <span class="etiket" style="background:${renkler[o.kat]}">${etiketAd[o.kat]}</span>`;
+    const wrap = d.querySelector(".detay-wrap");
+    d.addEventListener("click", () => {
+      const acik = wrap.style.maxHeight && wrap.style.maxHeight !== "0px";
+      document.querySelectorAll(".detay-wrap").forEach(x => x.style.maxHeight = "0px");
+      if (!acik) wrap.style.maxHeight = wrap.scrollHeight + "px";
+    });
+    cizelge.appendChild(d);
+  });
+}
+
+document.querySelectorAll("#filtre button").forEach(b => {
+  b.addEventListener("click", () => {
+    document.querySelectorAll("#filtre button").forEach(x => x.classList.remove("aktif"));
+    b.classList.add("aktif"); aktifKat = b.dataset.k; ciz();
+  });
+});
+document.getElementById("ara").addEventListener("input", e => { arama = e.target.value.trim().toLowerCase(); ciz(); });
+
+const paneller = { cizelge: "cizelgeAlani", donemler: "donemlerAlani", padisahlar: "padisahlarAlani", hafiza: "hafizaAlani", quiz: "quizAlani" };
+function sekmeGoster(ad) {
+  Object.values(paneller).forEach(id => document.getElementById(id).classList.add("gizli"));
+  document.getElementById(paneller[ad]).classList.remove("gizli");
+  document.querySelectorAll(".sekme button").forEach(b => b.classList.remove("aktif"));
+}
+document.getElementById("sekCizelge").addEventListener("click", e => { sekmeGoster("cizelge"); e.target.classList.add("aktif"); });
+document.getElementById("sekDonemler").addEventListener("click", e => { sekmeGoster("donemler"); e.target.classList.add("aktif"); });
+document.getElementById("sekPadisahlar").addEventListener("click", e => { sekmeGoster("padisahlar"); e.target.classList.add("aktif"); });
+document.getElementById("sekHafiza").addEventListener("click", e => { sekmeGoster("hafiza"); e.target.classList.add("aktif"); });
+document.getElementById("sekQuiz").addEventListener("click", e => { sekmeGoster("quiz"); e.target.classList.add("aktif"); quizBastan(); });
+
+ciz();
+</script>
+</body>
+</html>
